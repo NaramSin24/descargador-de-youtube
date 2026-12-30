@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descargador de YouTube — MP4 y MP3</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  input, select, button { font-size: 1rem; padding: .6rem; width: 100%; margin: .4rem 0; box-sizing: border-box; }
+  button { cursor: pointer; }
+  img { max-width: 100%; border-radius: 8px; }
+  .error { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>Descargador de YouTube</h1>
+<p>Pega un enlace de YouTube, elige MP4 o MP3 y guarda el archivo en tu dispositivo. Uso personal: solo contenido propio o con permiso.</p>
+
+<input id="url" type="url" placeholder="https://www.youtube.com/watch?v=...">
+<button id="analyze">Analizar</button>
+
+<div id="info" hidden>
+  <img id="thumb" alt="">
+  <h2 id="title"></h2>
+  <p id="meta"></p>
+  <label>Formato
+    <select id="kind">
+      <option value="mp4">Vídeo MP4</option>
+      <option value="mp3">Audio MP3</option>
+    </select>
+  </label>
+  <label>Calidad
+    <select id="quality"></select>
+  </label>
+  <button id="download">Descargar</button>
+</div>
+
+<p id="status"></p>
+<p id="error" class="error"></p>
+<a id="save" hidden download>Guardar en el dispositivo</a>
+
+<script>
+const $ = id => document.getElementById(id);
+let formats = [];
+const mp3Qualities = ["320", "192", "128"];
+
+function fillQualities() {
+  const kind = $("kind").value;
+  const opts = kind === "mp3"
+    ? mp3Qualities.map(q => ({ value: q, label: q + " kbps" }))
+    : [...new Map(formats.map(f => [f.label, f])).values()]
+        .map(f => ({ value: f.label.replace("p", ""), label: f.label + (f.filesize ? " · " + (f.filesize/1048576).toFixed(1) + " MB" : "") }));
+  $("quality").innerHTML = opts.map(o => `<option value="${o.value}">${o.label}</option>`).join("");
+}
+
+$("kind").addEventListener("change", fillQualities);
+
+$("analyze").addEventListener("click", async () => {
+  $("error").textContent = ""; $("status").textContent = "Analizando...";
+  const r = await fetch("/api/analyze", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ url: $("url").value }) });
+  const d = await r.json();
+  $("status").textContent = "";
+  if (!r.ok) { $("error").textContent = d.error || "Error al analizar."; return; }
+  formats = d.formats || [];
+  $("thumb").src = d.thumbnail || "";
+  $("title").textContent = d.title || "";
+  $("meta").textContent = [d.channel, d.duration ? Math.floor(d.duration/60) + ":" + String(d.duration%60).padStart(2,"0") : ""].filter(Boolean).join(" · ");
+  $("info").hidden = false;
+  fillQualities();
+});
+
+$("download").addEventListener("click", async () => {
+  $("error").textContent = ""; $("save").hidden = true; $("status").textContent = "Descargando en el servidor...";
+  const r = await fetch("/api/download", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ url: $("url").value, kind: $("kind").value, quality: $("quality").value }) });
+  const d = await r.json();
+  if (!r.ok) { $("status").textContent = ""; $("error").textContent = d.error || "Error en la descarga."; return; }
+  $("status").textContent = `Listo: ${d.title} (${d.size_mb} MB)`;
+  const a = $("save");
+  a.href = "/api/file/" + d.job_id;
+  a.hidden = false;
+});
+</script>
+</body>
+</html>
