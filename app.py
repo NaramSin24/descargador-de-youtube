@@ -16,7 +16,7 @@ app = Flask(__name__)
 DOWNLOAD_DIR = os.path.join(os.path.dirname(__file__), "downloads")
 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 
-MAX_MB = 200
+MAX_MB = 500
 YOUTUBE_RE = re.compile(
     r"^(https?://)?(www\.|m\.)?(youtube\.com/(watch\?.*v=|shorts/|live/)|youtu\.be/)[\w\-]{11}"
 )

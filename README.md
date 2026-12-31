@@ -5,7 +5,7 @@ Aplicación web para descargar vídeos de YouTube directamente en el dispositivo
 - **Vídeo MP4** por calidad (hasta la máxima que ofrezca el vídeo)
 - **Audio MP3** a 320 / 192 / 128 kbps
 - Análisis previo del enlace: título, canal, duración, miniatura y tamaños estimados
-- Límite de 200 MB por archivo
+- Límite de 500 MB por archivo
 
 > Uso personal: descarga solo tus propios vídeos o contenido que tengas permiso para descargar. YouTube puede bloquear algunas peticiones realizadas desde servidores; en ese caso la app muestra el motivo del fallo.
 
